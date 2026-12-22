@@ -66,6 +66,19 @@
   .pill.info{background:rgba(20,184,166,.18);color:var(--teal2)}
   .row{display:flex;gap:11px;flex-wrap:wrap;margin-top:18px}
   footer{text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px 28px;line-height:1.6}
+  /* Camera proctoring */
+  .camtoggle{display:flex;align-items:center;gap:11px;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:13px 16px;margin-top:16px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--text)}
+  .camtoggle input{width:19px;height:19px;accent-color:var(--teal)}
+  .camtoggle small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.45}
+  #cam-status{margin-top:11px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+  #cam-status.ok{color:var(--green)} #cam-status.bad{color:var(--red)} #cam-status.wait{color:var(--amber)}
+  #cam-wrap{position:fixed;right:16px;bottom:16px;width:196px;z-index:60;background:#06101f;border:2px solid var(--teal);border-radius:14px;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+  #cam-wrap video{width:100%;height:147px;object-fit:cover;display:block;transform:scaleX(-1);background:#000}
+  #cam-box{position:absolute;top:0;left:0;width:100%;height:147px;pointer-events:none}
+  #cam-pill{padding:8px 11px;font-size:12.5px;font-weight:700;text-align:center;background:var(--navy2);color:var(--muted);line-height:1.4}
+  #cam-pill.ok{color:var(--green)} #cam-pill.warn{color:var(--amber)} #cam-pill.bad{color:var(--red)}
+  @media(max-width:640px){#cam-wrap{width:132px}#cam-wrap video,#cam-box{height:99px}}
+  @media print{#cam-wrap{display:none!important}}
   @media print{body{background:#fff;color:#111}header,.no-print{display:none!important}.card{background:#fff;border:1px solid #ccc;box-shadow:none;color:#111}.hint,.sub{color:#444}th{background:#eee;color:#111}td{border-color:#ccc}}
 </style>
 </head>
@@ -75,7 +88,7 @@
     <div class="shield">🛡️</div>
     <div>
       <h1>Exam <span>Tab Guard</span></h1>
-      <div class="sub">Cheating Detector — tab switch, copy/paste aur focus loss ki nigrani</div>
+      <div class="sub">Cheating Detector — camera proctoring, tab switch, copy/paste aur focus loss ki nigrani</div>
     </div>
   </div>
   <div class="badge">Usman Akbar &nbsp;•&nbsp; <b>24MDBCS675</b> &nbsp;•&nbsp; UET Mardan</div>
@@ -98,7 +111,17 @@
       </div>
       <p class="hint" style="margin-top:14px">Sample paper ready hai: <b>3 MCQ + 2 short questions</b> (Information Security).
       Demo mein yehi paper hal hoga taake sab kuch asal lage.</p>
-      <div class="row"><button class="btn" id="btn-start">▶ &nbsp;Start Exam (Fullscreen)</button></div>
+      <label class="camtoggle"><input type="checkbox" id="in-camera" checked>
+        <span>📷 <b>Camera Proctoring ON</b> — student ko exam ki taraf dekhna hoga
+        <small>Front camera corner mein dikhega. Exam shuru honay se pehle 3 second seedha camera ki taraf
+        dekho (calibration). Left/right/neeche dekhna, chehra gayab hona, ya do chehre nazar aana —
+        sustained ho to warning lagegi aur max warnings par exam auto-submit ho jayega.
+        Video sirf isi browser mein rehti hai — <b>koi upload ya recording nahi hoti</b>.</small></span></label>
+      <div id="cam-status">Camera abhi test nahi hua. Pehle <b>Test Camera</b> dabao, browser permission dega.</div>
+      <div class="row">
+        <button class="btn ghost" id="btn-camtest">📷 &nbsp;Test Camera</button>
+        <button class="btn" id="btn-start">▶ &nbsp;Start Exam (Fullscreen)</button>
+      </div>
     </div>
 
     <div class="card">
@@ -111,12 +134,17 @@
         <div class="rule"><b>🖱️ Right-Click</b>Context menu kholna — block bhi hota hai</div>
         <div class="rule"><b>⛶ Fullscreen Exit</b>Esc daba kar fullscreen se bahar aana</div>
         <div class="rule"><b>⌨️ Shortcuts</b>Ctrl+C / V / T / N / W / P / S waghera ki koshish</div>
+        <div class="rule"><b>📷 Idhar Udhar Dekhna</b>Camera se chehra left/right/neeche ghuma, 2 second se zyada</div>
+        <div class="rule"><b>🫥 Chehra Gayab</b>Camera ke samne koi chehra nahi, 3 second se zyada</div>
+        <div class="rule"><b>👥 Do Chehre</b>Ek se zyada chehra camera mein nazar aana</div>
       </div>
     </div>
 
-    <div class="limit">⚠️ <b>Honest limit:</b> Ye sirf <b>browser ke andar</b> ki nigrani hai. Dusra phone, dusri device,
-    ya paas betha dost — ye system <b>nahi</b> pakar sakta. Asal exam mein teacher ki maujoodgi phir bhi zaroori hai.
-    Ye tool ek madad hai, mukammal hal nahi.</div>
+    <div class="limit">⚠️ <b>Honest limit:</b> Camera chehre ki <b>position ka andaza</b> lagata hai — aankhon ki
+    harkat bilkul sahi nahi parh sakta, aur god mein rakha mobile jo camera mein nazar hi na aye, wo bhi
+    <b>nahi</b> pakar sakta. Dusri device ya paas betha dost bhi nahi. Roshni kam ho to face detection
+    kamzor ho jata hai. Is liye camera warning saboot hai, faisla teacher ka hoga — asal exam mein teacher
+    ki maujoodgi phir bhi zaroori hai. Ye tool ek madad hai, mukammal hal nahi.</div>
   </section>
 
   <!-- ============ 2) EXAM SCREEN ============ -->
@@ -161,8 +189,9 @@
       </table></div>
       <h2 style="font-size:15px;margin:20px 0 10px">Student ke Jawab</h2>
       <div id="rp-answers"></div>
-      <div class="limit" style="margin-top:16px">⚠️ <b>Honest limit:</b> Ye report sirf browser ke events dikhati hai.
-      Dusra phone ya dusri device is se nahi pakri ja sakti.</div>
+      <div class="limit" style="margin-top:16px">⚠️ <b>Honest limit:</b> Camera warnings chehre ki position ke
+      andazay par hain — aankhen aur camera se bahar rakha mobile ye nahi dekh sakta. Dusra phone ya
+      dusri device bhi nahi pakri ja sakti. Teacher log dekh kar khud faisla kare.</div>
       <div class="row no-print">
         <button class="btn small" id="btn-txt">⬇ Download Report (.txt)</button>
         <button class="btn small ghost" id="btn-json">⬇ Download Data (.json)</button>
@@ -172,6 +201,11 @@
     </div>
   </section>
 </main>
+<div id="cam-wrap" class="hidden">
+  <video id="cam-video" autoplay playsinline muted></video>
+  <canvas id="cam-box"></canvas>
+  <div id="cam-pill">📷 Camera</div>
+</div>
 <footer>Exam Tab Guard — Information Security Semester Project<br>
 Usman Akbar (24MDBCS675) • BS Computer Science, Section DS • UET Mardan<br>
 Hosted Web App (GitHub Pages) • Single file • Koi server / database nahi chahiye</footer>
@@ -268,7 +302,9 @@ function buildReportText(state){
     lines.push("    Jawab: "+shown);
   });
   lines.push("");
-  lines.push("Note: Ye report sirf browser ke events dikhati hai. Dusra phone/device nahi pakra ja sakta.");
+  lines.push("Note: Camera warnings chehre ki position ke andazay par hain; aankhen aur camera se");
+  lines.push("bahar rakha mobile nahi dekha ja sakta. Dusra phone/device bhi nahi pakra ja sakta.");
+  lines.push("Video browser se bahar nahi gayi — koi upload/recording nahi hui.");
   return lines.join("\n");
 }
 function buildReportJSON(state){
@@ -281,6 +317,74 @@ function buildReportJSON(state){
     totalWarnings: state.warnings, integrityScore: integrityScore(state),
     verdict: verdict(state).label, events: state.events, answers: state.answers
   };
+}
+/* ---- Camera proctoring: pure logic ----
+   Face format (normalized 0..1, mirrored/display coordinates):
+   {x, y, w, h, noseDx} — noseDx = naak ka aankhon ke darmiyan se
+   hatna, aankhon ke faslay ki nisbat (sar ghumane ki nishani). */
+function faceCenter(f){ return {cx: f.x + f.w/2, cy: f.y + f.h/2}; }
+function averageBaseline(samples){
+  if(!samples.length) return null;
+  var b = {cx:0, cy:0, w:0, h:0, noseDx:0, n:samples.length};
+  samples.forEach(function(f){
+    var c = faceCenter(f);
+    b.cx += c.cx; b.cy += c.cy; b.w += f.w; b.h += f.h; b.noseDx += (f.noseDx || 0);
+  });
+  b.cx/=b.n; b.cy/=b.n; b.w/=b.n; b.h/=b.n; b.noseDx/=b.n;
+  return b;
+}
+var CAM_LABELS = {
+  "ok": "Chehra theek hai — exam ki taraf dekh raha hai",
+  "no-face": "Chehra camera mein nazar nahi aa raha",
+  "multiple": "Camera mein ek se zyada chehre nazar aye",
+  "left": "Student ne left side dekha (exam se nazar hati)",
+  "right": "Student ne right side dekha (exam se nazar hati)",
+  "down": "Student ne neeche dekha (mobile/notes ki taraf?)",
+  "up": "Student ne upar/idhar udhar dekha (exam se nazar hati)",
+  "too-far": "Chehra bohat chhota ho gaya — student camera se door hata",
+  "too-close": "Chehra bohat bara ho gaya — student camera ke bohat qareeb aya"
+};
+function classifyFace(faces, baseline){
+  if(!faces || faces.length === 0) return {status:"no-face", label:CAM_LABELS["no-face"]};
+  if(faces.length > 1) return {status:"multiple", label:CAM_LABELS["multiple"], count:faces.length};
+  var f = faces[0], c = faceCenter(f);
+  var base = baseline || {cx:0.5, cy:0.45, w:f.w, h:f.h, noseDx:0};
+  var dx = c.cx - base.cx, dy = c.cy - base.cy;
+  var noseShift = (f.noseDx || 0) - (base.noseDx || 0);
+  var sizeRatio = base.w > 0 ? f.w / base.w : 1;
+  var status = "ok";
+  if(dx > 0.13 || noseShift > 0.45) status = "right";
+  else if(dx < -0.13 || noseShift < -0.45) status = "left";
+  else if(dy > 0.11) status = "down";
+  else if(dy < -0.13) status = "up";
+  else if(sizeRatio < 0.55) status = "too-far";
+  else if(sizeRatio > 1.8) status = "too-close";
+  return {status:status, label:CAM_LABELS[status],
+    dx:Math.round(dx*1000)/1000, dy:Math.round(dy*1000)/1000,
+    sizeRatio:Math.round(sizeRatio*100)/100};
+}
+/* Sustained check: ek lamhe ki harkat par warning nahi.
+   Idhar udhar = 2s, chehra gayab = 3s, do chehre = 1.5s.
+   Ek hi type ki warning dobara kam az kam 10s baad. */
+function createCameraTracker(){ return {candidate:null, since:0, lastWarn:{}}; }
+function cameraNeedMs(status){
+  if(status === "no-face") return 3000;
+  if(status === "multiple") return 1500;
+  return 2000;
+}
+function updateCameraTracker(tracker, cls, nowMs){
+  if(!cls || cls.status === "ok"){ tracker.candidate = null; tracker.since = 0; return null; }
+  if(tracker.candidate !== cls.status){
+    tracker.candidate = cls.status; tracker.since = nowMs; return null;
+  }
+  var last = tracker.lastWarn[cls.status];
+  if(nowMs - tracker.since >= cameraNeedMs(cls.status) &&
+     (last === undefined || nowMs - last >= 10000)){
+    tracker.lastWarn[cls.status] = nowMs;
+    tracker.since = nowMs;
+    return {status:cls.status, label:cls.label};
+  }
+  return null;
 }
 /*PURE-END*/
 
@@ -389,6 +493,7 @@ function finishExam(reason){
   clearInterval(timerId);
   S.endedAt = new Date(); S.endReason = reason;
   logEvent(S, "Exam End", reason, false);
+  stopCamera();
   if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){});
   renderReport(); show("report");
 }
@@ -424,6 +529,207 @@ function download(name, text, mime){
   a.href = URL.createObjectURL(new Blob([text], {type:mime}));
   a.download = name; a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+}
+
+/* ============================================================
+   CAMERA PROCTORING — getUserMedia + face detection
+   Pehle browser ka FaceDetector, warna MediaPipe (CDN).
+   Video browser se bahar nahi jati: koi upload/recording nahi.
+   ============================================================ */
+var cam = {stream:null, detector:null, kind:null, mode:"idle",
+  baseline:null, tracker:createCameraTracker(), loopId:null,
+  busy:false, latestFaces:[], calibrating:false, samples:[]};
+
+function camStatus(text, cls){
+  var el = $("cam-status"); el.textContent = text; el.className = cls || "";
+  el.id = "cam-status";
+}
+function camPill(text, cls){
+  var el = $("cam-pill"); el.textContent = text; el.className = cls || "";
+}
+function loadScript(src){
+  return new Promise(function(resolve, reject){
+    var s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+async function ensureDetector(){
+  if(cam.detector) return true;
+  if(window.FaceDetector){
+    try{
+      cam.detector = new window.FaceDetector({maxDetectedFaces:3, fastMode:true});
+      cam.kind = "native"; return true;
+    }catch(e){ /* MediaPipe try karo */ }
+  }
+  try{
+    if(!window.FaceDetection){
+      await loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js");
+    }
+    var fd = new window.FaceDetection({locateFile:function(file){
+      return "https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/" + file;
+    }});
+    fd.setOptions({model:"short", minDetectionConfidence:0.5});
+    fd.onResults(function(res){
+      cam.latestFaces = (res.detections || []).map(function(d){
+        var b = d.boundingBox, lm = d.landmarks || [];
+        return normalizeFace(b.xCenter - b.width/2, b.yCenter - b.height/2,
+          b.width, b.height, lm[2], lm[0], lm[1]);
+      });
+    });
+    cam.detector = fd; cam.kind = "mediapipe"; return true;
+  }catch(e){ return false; }
+}
+/* Raw camera coords -> mirrored display coords (preview jaisa dikhta hai) */
+function normalizeFace(x, y, w, h, nose, eyeA, eyeB){
+  var noseDx = 0;
+  if(nose && eyeA && eyeB){
+    var eyeMidX = 1 - (eyeA.x + eyeB.x)/2;
+    var eyeDist = Math.abs(eyeA.x - eyeB.x);
+    if(eyeDist > 0.01) noseDx = ((1 - nose.x) - eyeMidX) / eyeDist;
+  }
+  return {x:1-(x+w), y:y, w:w, h:h, noseDx:noseDx};
+}
+async function detectFaces(){
+  var video = $("cam-video");
+  if(!cam.detector || video.readyState < 2) return [];
+  if(cam.kind === "native"){
+    var found = await cam.detector.detect(video);
+    return found.map(function(f){
+      var b = f.boundingBox, lm = f.landmarks || [], nose = null, eyes = [];
+      lm.forEach(function(p){
+        if(p.type === "nose") nose = {x:p.locations[0].x/video.videoWidth, y:0};
+        if(p.type === "eye") eyes.push({x:p.locations[0].x/video.videoWidth, y:0});
+      });
+      return normalizeFace(b.x/video.videoWidth, b.y/video.videoHeight,
+        b.width/video.videoWidth, b.height/video.videoHeight,
+        nose, eyes[0], eyes[1]);
+    });
+  }
+  await cam.detector.send({image:video});
+  return cam.latestFaces;
+}
+function drawFaceBox(faces, ok){
+  var cv = $("cam-box"), video = $("cam-video");
+  cv.width = video.clientWidth; cv.height = video.clientHeight;
+  var ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = ok ? "#34d399" : "#f87171"; ctx.lineWidth = 2;
+  faces.forEach(function(f){
+    ctx.strokeRect(f.x*cv.width, f.y*cv.height, f.w*cv.width, f.h*cv.height);
+  });
+}
+async function ensureCamera(){
+  if(cam.stream) return true;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camStatus("❌ Is browser mein camera support nahi hai. Chrome/Edge istemal karo, ya camera OFF karke exam chalao.", "bad");
+    return false;
+  }
+  try{
+    cam.stream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user", width:{ideal:640}, height:{ideal:480}}, audio:false});
+  }catch(e){
+    camStatus("❌ Camera permission nahi mili. Browser ke address bar mein camera icon se Allow karo, phir dobara try karo. Camera ON ho to baghair camera exam shuru nahi hoga.", "bad");
+    return false;
+  }
+  var video = $("cam-video");
+  video.srcObject = cam.stream;
+  $("cam-wrap").classList.remove("hidden");
+  cam.stream.getVideoTracks().forEach(function(track){
+    track.addEventListener("ended", function(){
+      if(examRunning) warn("Camera Off", "Exam ke dauran camera band ho gaya");
+      camPill("📷 Camera band ho gaya", "bad");
+    });
+  });
+  camStatus("Camera mil gaya. Face detection load ho raha hai...", "wait");
+  if(!await ensureDetector()){
+    camStatus("⚠️ Face detection load nahi hua (internet check karo). Camera preview chalega lekin idhar-udhar dekhne ki warning nahi lagegi — jhooti warning nahi di jayegi.", "wait");
+    camPill("📷 Camera ON — detection load nahi hua", "warn");
+    return true;
+  }
+  camStatus("✅ Camera + face detection ready hai (" +
+    (cam.kind === "native" ? "browser FaceDetector" : "MediaPipe") +
+    "). Seedha camera ki taraf dekho, chehre par hara box ana chahiye.", "ok");
+  return true;
+}
+function startCamLoop(){
+  if(cam.loopId) return;
+  cam.loopId = setInterval(camTick, 200);
+}
+function stopCamera(){
+  if(cam.loopId){ clearInterval(cam.loopId); cam.loopId = null; }
+  if(cam.stream){ cam.stream.getTracks().forEach(function(t){ t.stop(); }); cam.stream = null; }
+  cam.mode = "idle"; cam.baseline = null; cam.tracker = createCameraTracker();
+  $("cam-wrap").classList.add("hidden");
+}
+async function camTick(){
+  if(cam.busy || !cam.stream) return;
+  cam.busy = true;
+  try{
+    var faces = cam.detector ? await detectFaces() : [];
+    if(cam.calibrating){
+      if(faces.length === 1) cam.samples.push(faces[0]);
+      drawFaceBox(faces, faces.length === 1);
+      camPill(faces.length === 1 ? "🎯 Calibration — seedha dekho..." :
+        "🎯 Calibration — chehra camera ke samne lao", faces.length === 1 ? "ok" : "warn");
+      return;
+    }
+    var cls = classifyFace(faces, cam.baseline);
+    drawFaceBox(faces, cls.status === "ok");
+    if(cam.mode === "test"){
+      camPill(faces.length === 0 ? "📷 Chehra nazar nahi aa raha" :
+        faces.length > 1 ? "📷 Do chehre nazar aye" : "📷 Chehra mil gaya ✅",
+        faces.length === 1 ? "ok" : "warn");
+      return;
+    }
+    if(cam.mode !== "exam" || !examRunning) return;
+    if(document.hidden){ cam.tracker = createCameraTracker(); return; }
+    if(cls.status === "ok") camPill("📷 Theek hai — exam ki taraf dekho ✅", "ok");
+    else camPill("📷 " + cls.label, "warn");
+    var hit = updateCameraTracker(cam.tracker, cls, Date.now());
+    if(hit){
+      camPill("⚠️ WARNING — " + hit.label, "bad");
+      warn("Camera: " + hit.status, hit.label + " (camera proctoring)");
+    }
+  }catch(e){ /* ek frame fail ho to agla frame try hoga */ }
+  finally{ cam.busy = false; }
+}
+async function testCamera(){
+  if(!await ensureCamera()) return;
+  cam.mode = "test"; startCamLoop();
+}
+async function calibrateCamera(){
+  cam.samples = []; cam.calibrating = true; startCamLoop();
+  for(var sec = 3; sec >= 1; sec--){
+    camStatus("🎯 Calibration: seedha camera/exam ki taraf dekho... " + sec, "wait");
+    await new Promise(function(r){ setTimeout(r, 1000); });
+  }
+  cam.calibrating = false;
+  if(cam.samples.length < 5){
+    camStatus("❌ Calibration nahi hui — chehra saaf nazar nahi aya. Roshni theek karo, camera ke samne betho, phir Start Exam dabao.", "bad");
+    camPill("📷 Calibration fail — chehra saaf lao", "bad");
+    return false;
+  }
+  cam.baseline = averageBaseline(cam.samples);
+  cam.tracker = createCameraTracker();
+  camStatus("✅ Calibration ho gayi. Ab exam ke dauran idhar udhar dekha to warning lagegi.", "ok");
+  return true;
+}
+async function startWithCamera(){
+  if(!$("in-camera").checked){ startExam(true); return; }
+  if(!await ensureCamera()) return;
+  /* Fullscreen pehle lo — calibration ke baad browser user-gesture
+     khatam samajh kar fullscreen rok sakta hai */
+  if(document.documentElement.requestFullscreen && !document.fullscreenElement){
+    try{ await document.documentElement.requestFullscreen(); }catch(e){}
+  }
+  if(cam.detector && !await calibrateCamera()) return;
+  cam.mode = "exam"; startCamLoop();
+  startExam(!document.fullscreenElement);
+  info("Camera Proctoring", cam.detector
+    ? "Camera ON, calibration ho gayi — chehre ki nigrani shuru"
+    : "Camera ON lekin face detection load nahi hua — sirf preview, camera warnings nahi lagengi");
+  camPill("📷 Camera nigrani ON", "ok");
 }
 
 /* ---- Detection events (sirf exam chalte hue) ---- */
@@ -467,7 +773,16 @@ document.addEventListener("keydown", function(e){
   }
 });
 
-$("btn-start").addEventListener("click", function(){ startExam(true); });
+$("btn-start").addEventListener("click", function(){ startWithCamera(); });
+$("btn-camtest").addEventListener("click", function(){ testCamera(); });
+$("in-camera").addEventListener("change", function(e){
+  if(!e.target.checked){
+    stopCamera();
+    camStatus("Camera proctoring OFF hai — sirf tab/copy wali nigrani chalegi.", "");
+  } else {
+    camStatus("Camera proctoring ON hai. Test Camera dabao ya seedha Start Exam karo.", "");
+  }
+});
 $("btn-submit").addEventListener("click", function(){ finishExam("Student ne khud submit kiya"); });
 $("btn-txt").addEventListener("click", function(){
   download("Exam_Tab_Guard_Report_" + S.roll + ".txt", buildReportText(S), "text/plain");
