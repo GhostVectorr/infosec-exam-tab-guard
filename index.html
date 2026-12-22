@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Tab Guard — Information Security Project</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--navy:#0a1628;--navy2:#0f2242;--teal:#14b8a6;--teal2:#2dd4bf;--bg:#0b1a30;--card:#12263f;--card2:#162e4d;--line:#23405f;--text:#e8f1f8;--muted:#9db4c8;--amber:#f59e0b;--red:#f87171;--green:#34d399}
+  body{font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(160deg,var(--navy) 0%,#0d2b3a 100%);color:var(--text);min-height:100vh}
+  header{background:rgba(10,22,40,.92);border-bottom:2px solid var(--teal);padding:16px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .logo{display:flex;align-items:center;gap:14px}
+  .shield{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--teal),#0e7490);display:flex;align-items:center;justify-content:center;font-size:24px}
+  h1{font-size:22px;letter-spacing:.3px} h1 span{color:var(--teal2)}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .badge{background:var(--navy2);border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:12.5px;color:var(--muted)}
+  .badge b{color:var(--text)}
+  main{max-width:1060px;margin:0 auto;padding:26px 20px 50px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h2{font-size:17px;margin-bottom:4px} h2 .dot{color:var(--teal2)}
+  .hint{color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.5}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+  input[type=text],input[type=number],textarea{width:100%;background:var(--navy);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 13px;font-size:15px;font-family:inherit}
+  input:focus,textarea:focus{outline:2px solid var(--teal);border-color:transparent}
+  .btn{background:linear-gradient(135deg,var(--teal),#0d9488);color:#04211c;border:none;border-radius:11px;padding:13px 26px;font-size:15.5px;font-weight:700;cursor:pointer}
+  .btn:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent;border:1px solid var(--teal);color:var(--teal2)}
+  .btn.danger{background:linear-gradient(135deg,#f87171,#dc2626);color:#fff}
+  .btn.small{padding:9px 16px;font-size:13.5px}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:6px}
+  .rule{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:13px;line-height:1.45}
+  .rule b{color:var(--teal2);display:block;margin-bottom:3px;font-size:13.5px}
+  .limit{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.45);border-radius:11px;padding:13px 16px;font-size:13.5px;line-height:1.55;color:#fde68a}
+  .hidden{display:none!important}
+  /* Exam screen */
+  .examtop{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  .timer{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--teal2)}
+  .timer.low{color:var(--red)}
+  .warnbox{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.5);border-radius:11px;padding:11px 16px;font-size:14px}
+  .warnbox b{color:var(--red);font-size:18px}
+  #banner{background:linear-gradient(90deg,#b45309,#dc2626);color:#fff;border-radius:12px;padding:14px 18px;font-weight:700;font-size:15px;margin-bottom:16px}
+  .q{background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:14px}
+  .q h3{font-size:15.5px;margin-bottom:12px;line-height:1.5}
+  .q h3 span{color:var(--teal2)}
+  .opt{display:block;text-transform:none;letter-spacing:0;background:var(--navy);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px;cursor:pointer;font-size:14.5px}
+  .opt:hover{border-color:var(--teal)}
+  .opt input{margin-right:9px;accent-color:var(--teal)}
+  .log{font-family:Consolas,monospace;font-size:12.5px;background:var(--navy);border:1px solid var(--line);border-radius:11px;padding:13px 15px;max-height:170px;overflow:auto;line-height:1.7;color:var(--muted)}
+  .log .w{color:var(--amber)} .log .i{color:var(--teal2)}
+  /* Report */
+  .verdict{border-radius:14px;padding:20px;text-align:center;margin-bottom:18px}
+  .verdict.clean{background:rgba(52,211,153,.12);border:1px solid var(--green)}
+  .verdict.susp{background:rgba(248,113,113,.12);border:1px solid var(--red)}
+  .verdict .big{font-size:26px;font-weight:800}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+  .stat .n{font-size:27px;font-weight:800;color:var(--teal2)}
+  .stat .l{color:var(--muted);font-size:12px;margin-top:3px;text-transform:uppercase;letter-spacing:.5px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{background:var(--navy2);color:var(--teal2);text-align:left;padding:10px 12px;border-bottom:2px solid var(--teal)}
+  td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  .pill{display:inline-block;border-radius:14px;padding:2px 10px;font-size:11.5px;font-weight:700}
+  .pill.warn{background:rgba(245,158,11,.18);color:var(--amber)}
+  .pill.info{background:rgba(20,184,166,.18);color:var(--teal2)}
+  .row{display:flex;gap:11px;flex-wrap:wrap;margin-top:18px}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:0 20px 28px;line-height:1.6}
+  @media print{body{background:#fff;color:#111}header,.no-print{display:none!important}.card{background:#fff;border:1px solid #ccc;box-shadow:none;color:#111}.hint,.sub{color:#444}th{background:#eee;color:#111}td{border-color:#ccc}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="shield">🛡️</div>
+    <div>
+      <h1>Exam <span>Tab Guard</span></h1>
+      <div class="sub">Cheating Detector — tab switch, copy/paste aur focus loss ki nigrani</div>
+    </div>
+  </div>
+  <div class="badge">Usman Akbar &nbsp;•&nbsp; <b>24MDBCS675</b> &nbsp;•&nbsp; UET Mardan</div>
+</header>
+
+<main>
+  <!-- ============ 1) TEACHER SETUP ============ -->
+  <section id="view-setup">
+    <div class="card">
+      <h2><span class="dot">●</span> Teacher Setup — Exam ki tafseel</h2>
+      <p class="hint">Teacher exam ka naam, student, time aur max warnings set karta hai. Phir student
+      <b>Start Exam</b> dabata hai — screen fullscreen ho jati hai aur nigrani shuru ho jati hai.</p>
+      <div class="grid">
+        <div><label>Exam Name</label><input type="text" id="in-exam" value="Information Security — Quiz 1"></div>
+        <div><label>Subject / Class</label><input type="text" id="in-subject" value="CS-30x Information Security (Section DS)"></div>
+        <div><label>Student Name</label><input type="text" id="in-student" value="Usman Akbar"></div>
+        <div><label>Roll Number</label><input type="text" id="in-roll" value="24MDBCS675"></div>
+        <div><label>Duration (minutes)</label><input type="number" id="in-duration" value="10" min="1" max="180"></div>
+        <div><label>Max Warnings (auto-submit)</label><input type="number" id="in-maxwarn" value="3" min="1" max="20"></div>
+      </div>
+      <p class="hint" style="margin-top:14px">Sample paper ready hai: <b>3 MCQ + 2 short questions</b> (Information Security).
+      Demo mein yehi paper hal hoga taake sab kuch asal lage.</p>
+      <div class="row"><button class="btn" id="btn-start">▶ &nbsp;Start Exam (Fullscreen)</button></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot">●</span> Kya kya pakra jata hai?</h2>
+      <p class="hint">Exam ke dauran ye sab events timestamp ke saath log hote hain. Har warning event par count barhta hai.</p>
+      <div class="rules">
+        <div class="rule"><b>🔀 Tab Switch</b>Student dusri tab par jaye (visibilitychange)</div>
+        <div class="rule"><b>🪟 Window Focus Loss</b>Exam window se bahar click / dusri app (blur)</div>
+        <div class="rule"><b>📋 Copy / Paste</b>Copy ya paste ki koshish — block bhi hoti hai</div>
+        <div class="rule"><b>🖱️ Right-Click</b>Context menu kholna — block bhi hota hai</div>
+        <div class="rule"><b>⛶ Fullscreen Exit</b>Esc daba kar fullscreen se bahar aana</div>
+        <div class="rule"><b>⌨️ Shortcuts</b>Ctrl+C / V / T / N / W / P / S waghera ki koshish</div>
+      </div>
+    </div>
+
+    <div class="limit">⚠️ <b>Honest limit:</b> Ye sirf <b>browser ke andar</b> ki nigrani hai. Dusra phone, dusri device,
+    ya paas betha dost — ye system <b>nahi</b> pakar sakta. Asal exam mein teacher ki maujoodgi phir bhi zaroori hai.
+    Ye tool ek madad hai, mukammal hal nahi.</div>
+  </section>
+
+  <!-- ============ 2) EXAM SCREEN ============ -->
+  <section id="view-exam" class="hidden">
+    <div id="banner" class="hidden"></div>
+    <div class="card">
+      <div class="examtop">
+        <div>
+          <h2 id="ex-title">Exam</h2>
+          <div class="hint" style="margin:2px 0 0" id="ex-student"></div>
+        </div>
+        <div style="text-align:center"><div class="timer" id="ex-timer">10:00</div>
+          <div class="hint" style="margin:0">baqi waqt</div></div>
+        <div class="warnbox">⚠️ Warnings: <b id="ex-warncount">0</b> <span id="ex-warnmax"></span></div>
+      </div>
+    </div>
+    <div id="ex-questions"></div>
+    <div class="card">
+      <h2><span class="dot">●</span> Live Event Log</h2>
+      <p class="hint">Jo kuch hoga, yahan time ke saath likha jayega. Teacher ko yehi log report mein milega.</p>
+      <div class="log" id="ex-log"></div>
+      <div class="row"><button class="btn danger" id="btn-submit">Submit Exam</button></div>
+    </div>
+  </section>
+
+  <!-- ============ 3) TEACHER REPORT ============ -->
+  <section id="view-report" class="hidden">
+    <div class="verdict" id="rp-verdict"></div>
+    <div class="card">
+      <h2><span class="dot">●</span> Teacher Report</h2>
+      <p class="hint" id="rp-meta"></p>
+      <div class="stats">
+        <div class="stat"><div class="n" id="rp-warnings">0</div><div class="l">Total Warnings</div></div>
+        <div class="stat"><div class="n" id="rp-score">100</div><div class="l">Integrity Score /100</div></div>
+        <div class="stat"><div class="n" id="rp-events">0</div><div class="l">Total Events</div></div>
+        <div class="stat"><div class="n" id="rp-answered">0/5</div><div class="l">Questions Answered</div></div>
+      </div>
+      <h2 style="font-size:15px;margin-bottom:10px">Event Log (timestamp ke saath)</h2>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>#</th><th>Time</th><th>Exam Time</th><th>Event</th><th>Detail</th><th>Type</th></tr></thead>
+        <tbody id="rp-table"></tbody>
+      </table></div>
+      <h2 style="font-size:15px;margin:20px 0 10px">Student ke Jawab</h2>
+      <div id="rp-answers"></div>
+      <div class="limit" style="margin-top:16px">⚠️ <b>Honest limit:</b> Ye report sirf browser ke events dikhati hai.
+      Dusra phone ya dusri device is se nahi pakri ja sakti.</div>
+      <div class="row no-print">
+        <button class="btn small" id="btn-txt">⬇ Download Report (.txt)</button>
+        <button class="btn small ghost" id="btn-json">⬇ Download Data (.json)</button>
+        <button class="btn small ghost" id="btn-print">🖨 Print Report</button>
+        <button class="btn small ghost" id="btn-again">↺ Naya Exam</button>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Exam Tab Guard — Information Security Semester Project<br>
+Usman Akbar (24MDBCS675) • BS Computer Science, Section DS • UET Mardan<br>
+Hosted Web App (GitHub Pages) • Single file • Koi server / database nahi chahiye</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   PURE LOGIC — ye hissa test hota hai (tests/test.js)
+   ============================================================ */
+/*PURE-START*/
+var QUESTIONS = [
+  {type:"mcq", q:"CIA Triad mein 'C' ka matlab kya hai?",
+   options:["Confidentiality","Control","Computer","Cipher"], answer:0},
+  {type:"mcq", q:"Password ko database mein kis tarah save karna chahiye?",
+   options:["Plain text","Hash (e.g. SHA-256 / bcrypt)","Reverse karke","Base64"], answer:1},
+  {type:"mcq", q:"Phishing attack mein attacker kya karta hai?",
+   options:["Server band karta hai","Jhooti email/site se password churata hai","Wi-Fi slow karta hai","File delete karta hai"], answer:1},
+  {type:"short", q:"Two-Factor Authentication (2FA) kya hai? Ek line mein likhein."},
+  {type:"short", q:"SQL Injection se bachne ka ek tareeqa likhein."}
+];
+
+function createState(cfg){
+  return {
+    exam: cfg.exam, subject: cfg.subject, student: cfg.student, roll: cfg.roll,
+    durationMin: cfg.durationMin, maxWarnings: cfg.maxWarnings,
+    startedAt: null, endedAt: null, endReason: null,
+    warnings: 0, events: [], answers: {}, autoSubmitted: false
+  };
+}
+/* Ek event log karo. warning=true ho to warning count barhega.
+   Return: true agar max warnings poori ho gayi (auto-submit). */
+function logEvent(state, type, detail, isWarning, now){
+  var at = now || new Date();
+  state.events.push({
+    n: state.events.length + 1, type: type, detail: detail,
+    warning: !!isWarning, time: at.toISOString(),
+    clock: at.toLocaleTimeString("en-GB"),
+    elapsedSec: state.startedAt ? Math.floor((at - state.startedAt)/1000) : 0
+  });
+  if(isWarning) state.warnings++;
+  return state.warnings >= state.maxWarnings;
+}
+function integrityScore(state){ return Math.max(0, 100 - state.warnings*10); }
+function verdict(state){
+  if(state.autoSubmitted) return {key:"suspicious", label:"SUSPICIOUS — Auto-Submitted",
+    note:"Max warnings poori ho gayi, exam khud submit ho gaya."};
+  if(state.warnings === 0) return {key:"clean", label:"CLEAN",
+    note:"Koi warning event nahi mila. Exam saaf raha."};
+  return {key:"suspicious", label:"SUSPICIOUS",
+    note: state.warnings + " warning event(s) mile. Teacher log check kare."};
+}
+function formatTime(totalSec){
+  totalSec = Math.max(0, totalSec);
+  var m = Math.floor(totalSec/60), s = totalSec % 60;
+  return (m<10?"0":"")+m + ":" + (s<10?"0":"")+s;
+}
+function answeredCount(state){
+  var c = 0;
+  for(var i=0;i<QUESTIONS.length;i++){
+    var a = state.answers[i];
+    if(a !== undefined && a !== null && String(a).trim() !== "") c++;
+  }
+  return c;
+}
+function buildReportText(state){
+  var v = verdict(state), lines = [];
+  lines.push("EXAM TAB GUARD — TEACHER REPORT");
+  lines.push("================================");
+  lines.push("Exam: " + state.exam);
+  lines.push("Subject: " + state.subject);
+  lines.push("Student: " + state.student + " (" + state.roll + ")");
+  lines.push("Started: " + (state.startedAt ? state.startedAt.toLocaleString("en-GB") : "-"));
+  lines.push("Ended: " + (state.endedAt ? state.endedAt.toLocaleString("en-GB") : "-"));
+  lines.push("End reason: " + (state.endReason || "-"));
+  lines.push("Total warnings: " + state.warnings + " / max " + state.maxWarnings);
+  lines.push("Integrity score: " + integrityScore(state) + "/100");
+  lines.push("Verdict: " + v.label + " — " + v.note);
+  lines.push("");
+  lines.push("EVENT LOG");
+  lines.push("---------");
+  if(!state.events.length) lines.push("(koi event nahi)");
+  state.events.forEach(function(e){
+    lines.push(e.n + ". [" + e.clock + "] (" + formatTime(e.elapsedSec) + " par) " +
+      e.type + " — " + e.detail + (e.warning ? " [WARNING]" : " [info]"));
+  });
+  lines.push("");
+  lines.push("ANSWERS (" + answeredCount(state) + "/" + QUESTIONS.length + ")");
+  lines.push("-------");
+  QUESTIONS.forEach(function(q,i){
+    var a = state.answers[i];
+    var shown = (a===undefined||a===null||String(a).trim()==="") ? "(jawab nahi diya)"
+      : (q.type==="mcq" ? q.options[Number(a)] : a);
+    lines.push("Q"+(i+1)+". "+q.q);
+    lines.push("    Jawab: "+shown);
+  });
+  lines.push("");
+  lines.push("Note: Ye report sirf browser ke events dikhati hai. Dusra phone/device nahi pakra ja sakta.");
+  return lines.join("\n");
+}
+function buildReportJSON(state){
+  return {
+    exam: state.exam, subject: state.subject, student: state.student, roll: state.roll,
+    durationMin: state.durationMin, maxWarnings: state.maxWarnings,
+    startedAt: state.startedAt ? state.startedAt.toISOString() : null,
+    endedAt: state.endedAt ? state.endedAt.toISOString() : null,
+    endReason: state.endReason, autoSubmitted: state.autoSubmitted,
+    totalWarnings: state.warnings, integrityScore: integrityScore(state),
+    verdict: verdict(state).label, events: state.events, answers: state.answers
+  };
+}
+/*PURE-END*/
+
+/* ============================================================
+   UI + BROWSER EVENTS
+   ============================================================ */
+var S = null;            // current exam state
+var timerId = null, secondsLeft = 0, examRunning = false, wasFullscreen = false;
+var lastWarnAt = {};     // ek hi lamhe ke duplicate events rokne ke liye
+
+function $(id){ return document.getElementById(id); }
+function show(view){
+  ["setup","exam","report"].forEach(function(v){
+    $("view-"+v).classList.toggle("hidden", v !== view);
+  });
+  window.scrollTo(0,0);
+}
+function esc(t){ var d=document.createElement("div"); d.textContent=String(t); return d.innerHTML; }
+
+/* Warning event: log + banner + count. Max poora ho to auto-submit. */
+function warn(type, detail){
+  if(!examRunning) return;
+  var now = Date.now();
+  if(lastWarnAt[type] && now - lastWarnAt[type] < 700) return; // duplicate rokna
+  lastWarnAt[type] = now;
+  var limitHit = logEvent(S, type, detail, true);
+  $("ex-warncount").textContent = S.warnings;
+  var b = $("banner");
+  b.textContent = "⚠️ WARNING " + S.warnings + "/" + S.maxWarnings + " — " + detail +
+    (limitHit ? "  Max warnings poori! Exam auto-submit ho raha hai..." : "  Dobara aisa hua to exam band ho sakta hai.");
+  b.classList.remove("hidden");
+  renderLog();
+  if(limitHit){ S.autoSubmitted = true; finishExam("Max warnings (" + S.maxWarnings + ") poori — auto-submit"); }
+}
+function info(type, detail){
+  if(!examRunning) return;
+  logEvent(S, type, detail, false);
+  renderLog();
+}
+function renderLog(){
+  $("ex-log").innerHTML = S.events.map(function(e){
+    return '<div class="'+(e.warning?"w":"i")+'">['+e.clock+'] '+esc(e.type)+" — "+esc(e.detail)+
+      (e.warning?"  ⚠️":"")+"</div>";
+  }).join("") || '<div>Abhi koi event nahi. Exam saaf chal raha hai ✅</div>';
+  $("ex-log").scrollTop = $("ex-log").scrollHeight;
+}
+
+function renderQuestions(){
+  $("ex-questions").innerHTML = QUESTIONS.map(function(q,i){
+    var head = '<h3><span>Q'+(i+1)+'.</span> '+esc(q.q)+'</h3>';
+    if(q.type === "mcq"){
+      return '<div class="card q">'+head + q.options.map(function(o,j){
+        return '<label class="opt"><input type="radio" name="q'+i+'" value="'+j+'">'+esc(o)+'</label>';
+      }).join("") + '</div>';
+    }
+    return '<div class="card q">'+head+
+      '<textarea rows="3" id="ans'+i+'" placeholder="Apna jawab yahan likhein..."></textarea></div>';
+  }).join("");
+  QUESTIONS.forEach(function(q,i){
+    if(q.type === "mcq"){
+      document.querySelectorAll('input[name="q'+i+'"]').forEach(function(r){
+        r.addEventListener("change", function(){ S.answers[i] = r.value; });
+      });
+    } else {
+      $("ans"+i).addEventListener("input", function(e){ S.answers[i] = e.target.value; });
+    }
+  });
+}
+
+function startExam(useFullscreen){
+  S = createState({
+    exam: $("in-exam").value.trim() || "Exam",
+    subject: $("in-subject").value.trim(),
+    student: $("in-student").value.trim() || "Student",
+    roll: $("in-roll").value.trim(),
+    durationMin: Math.max(1, Number($("in-duration").value) || 10),
+    maxWarnings: Math.max(1, Number($("in-maxwarn").value) || 3)
+  });
+  S.startedAt = new Date();
+  secondsLeft = S.durationMin * 60;
+  examRunning = true; wasFullscreen = false; lastWarnAt = {};
+  $("ex-title").textContent = S.exam;
+  $("ex-student").textContent = S.student + " • " + S.roll + " • " + S.subject;
+  $("ex-warncount").textContent = "0";
+  $("ex-warnmax").textContent = "/ max " + S.maxWarnings;
+  $("banner").classList.add("hidden");
+  renderQuestions();
+  logEvent(S, "Exam Start", "Exam shuru hua — nigrani ON", false);
+  renderLog(); tickTimer(); show("exam");
+  timerId = setInterval(tickTimer, 1000);
+  if(useFullscreen && document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen().catch(function(){
+      info("Fullscreen", "Fullscreen nahi khula (browser ne roka) — nigrani phir bhi ON hai");
+    });
+  }
+}
+function tickTimer(){
+  $("ex-timer").textContent = formatTime(secondsLeft);
+  $("ex-timer").classList.toggle("low", secondsLeft <= 60);
+  if(secondsLeft <= 0){ finishExam("Waqt khatam — auto-submit"); return; }
+  secondsLeft--;
+}
+function finishExam(reason){
+  if(!examRunning) return;
+  examRunning = false;
+  clearInterval(timerId);
+  S.endedAt = new Date(); S.endReason = reason;
+  logEvent(S, "Exam End", reason, false);
+  if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){});
+  renderReport(); show("report");
+}
+function renderReport(){
+  var v = verdict(S);
+  var box = $("rp-verdict");
+  box.className = "verdict " + (v.key === "clean" ? "clean" : "susp");
+  box.innerHTML = '<div class="big">'+(v.key==="clean"?"✅ ":"🚨 ")+esc(v.label)+'</div>'+
+    '<div style="margin-top:5px;color:var(--muted)">'+esc(v.note)+'</div>';
+  $("rp-meta").textContent = S.exam + " • " + S.student + " (" + S.roll + ") • Shuru: " +
+    S.startedAt.toLocaleString("en-GB") + " • Khatam: " + S.endedAt.toLocaleString("en-GB") +
+    " • Wajah: " + S.endReason;
+  $("rp-warnings").textContent = S.warnings;
+  $("rp-score").textContent = integrityScore(S);
+  $("rp-events").textContent = S.events.length;
+  $("rp-answered").textContent = answeredCount(S) + "/" + QUESTIONS.length;
+  $("rp-table").innerHTML = S.events.map(function(e){
+    return "<tr><td>"+e.n+"</td><td>"+e.clock+"</td><td>"+formatTime(e.elapsedSec)+
+      "</td><td><b>"+esc(e.type)+"</b></td><td>"+esc(e.detail)+
+      '</td><td><span class="pill '+(e.warning?"warn":"info")+'">'+
+      (e.warning?"WARNING":"info")+"</span></td></tr>";
+  }).join("");
+  $("rp-answers").innerHTML = QUESTIONS.map(function(q,i){
+    var a = S.answers[i];
+    var shown = (a===undefined||a===null||String(a).trim()==="") ? "<i style='color:var(--muted)'>(jawab nahi diya)</i>"
+      : esc(q.type==="mcq" ? q.options[Number(a)] : a);
+    return '<div class="q" style="margin-bottom:9px"><h3><span>Q'+(i+1)+'.</span> '+esc(q.q)+
+      '</h3><div style="font-size:14.5px">Jawab: <b>'+shown+"</b></div></div>";
+  }).join("");
+}
+function download(name, text, mime){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:mime}));
+  a.download = name; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+}
+
+/* ---- Detection events (sirf exam chalte hue) ---- */
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden) warn("Tab Switch", "Student ne tab chhupai / dusri tab par gaya");
+  else info("Tab Wapas", "Student exam tab par wapas aaya");
+});
+window.addEventListener("blur", function(){
+  warn("Focus Loss", "Exam window ka focus khatam (dusri app/window)");
+});
+window.addEventListener("focus", function(){
+  info("Focus Wapas", "Exam window par focus wapas aaya");
+});
+document.addEventListener("copy", function(e){
+  if(!examRunning) return; e.preventDefault();
+  warn("Copy Attempt", "Copy karne ki koshish (block kar di)");
+});
+document.addEventListener("paste", function(e){
+  if(!examRunning) return; e.preventDefault();
+  warn("Paste Attempt", "Paste karne ki koshish (block kar di)");
+});
+document.addEventListener("contextmenu", function(e){
+  if(!examRunning) return; e.preventDefault();
+  warn("Right-Click", "Right-click menu kholne ki koshish (block kar di)");
+});
+document.addEventListener("fullscreenchange", function(){
+  if(document.fullscreenElement){ wasFullscreen = true; info("Fullscreen", "Fullscreen ON ho gaya"); }
+  else if(wasFullscreen && examRunning){
+    wasFullscreen = false;
+    warn("Fullscreen Exit", "Student fullscreen se bahar aaya (Esc?)");
+  }
+});
+document.addEventListener("keydown", function(e){
+  if(!examRunning) return;
+  var k = (e.key || "").toLowerCase();
+  if((e.ctrlKey || e.metaKey) && ["c","v","x","t","n","w","p","s","a"].indexOf(k) !== -1){
+    e.preventDefault();
+    warn("Shortcut Attempt", "Ctrl+" + k.toUpperCase() + " dabane ki koshish (block kar di)");
+  } else if(k === "f12" || k === "printscreen"){
+    warn("Shortcut Attempt", e.key + " dabane ki koshish");
+  }
+});
+
+$("btn-start").addEventListener("click", function(){ startExam(true); });
+$("btn-submit").addEventListener("click", function(){ finishExam("Student ne khud submit kiya"); });
+$("btn-txt").addEventListener("click", function(){
+  download("Exam_Tab_Guard_Report_" + S.roll + ".txt", buildReportText(S), "text/plain");
+});
+$("btn-json").addEventListener("click", function(){
+  download("Exam_Tab_Guard_Data_" + S.roll + ".json",
+    JSON.stringify(buildReportJSON(S), null, 2), "application/json");
+});
+$("btn-print").addEventListener("click", function(){ window.print(); });
+$("btn-again").addEventListener("click", function(){ show("setup"); });
+
+/* Demo mode (screenshot / sir ko dikhane ke liye): ?demo=exam ya ?demo=report */
+(function(){
+  var demo = new URLSearchParams(location.search).get("demo");
+  if(demo === "exam" || demo === "report"){
+    startExam(false);
+    S.answers[0] = "0"; S.answers[1] = "1";
+    document.querySelector('input[name="q0"][value="0"]').checked = true;
+    document.querySelector('input[name="q1"][value="1"]').checked = true;
+    warn("Tab Switch", "Student ne tab chhupai / dusri tab par gaya");
+    lastWarnAt = {};
+    warn("Copy Attempt", "Copy karne ki koshish (block kar di)");
+    if(demo === "report"){
+      S.answers[3] = "Password ke saath mobile par code bhi mangna.";
+      finishExam("Student ne khud submit kiya");
+    }
+  }
+})();
+</script>
+</body>
+</html>
