@@ -78,6 +78,27 @@
   #cam-pill{padding:8px 11px;font-size:12.5px;font-weight:700;text-align:center;background:var(--navy2);color:var(--muted);line-height:1.4}
   #cam-pill.ok{color:var(--green)} #cam-pill.warn{color:var(--amber)} #cam-pill.bad{color:var(--red)}
   @media(max-width:640px){#cam-wrap{width:132px}#cam-wrap video,#cam-box{height:99px}}
+  /* Room scan + dual camera + object detection */
+  .camfeed{position:relative}
+  .feedlabel{position:absolute;left:7px;top:7px;background:rgba(6,16,31,.82);color:var(--teal2);
+    font-size:11px;font-weight:700;border-radius:9px;padding:3px 8px;pointer-events:none}
+  #back-wrap video{transform:none;height:110px}
+  @media(max-width:640px){#back-wrap video{height:74px}}
+  .scanwrap{position:relative;background:#000;border:2px solid var(--teal);border-radius:14px;overflow:hidden}
+  #scan-video{width:100%;max-height:430px;object-fit:cover;display:block;background:#000}
+  #scan-video.mirror{transform:scaleX(-1)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .chip{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:7px 13px;font-size:13px;color:var(--muted)}
+  .chip.now{border-color:var(--amber);color:var(--amber);font-weight:700}
+  .chip.done{border-color:var(--green);color:var(--green)}
+  #scan-status{font-size:14.5px;line-height:1.6;margin:12px 0;color:var(--muted)}
+  #scan-status.ok{color:var(--green)} #scan-status.bad{color:var(--red)} #scan-status.wait{color:var(--amber)}
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px;margin-top:14px}
+  .thumb{background:var(--card2);border:1px solid var(--line);border-radius:11px;overflow:hidden;font-size:12px}
+  .thumb img{width:100%;height:96px;object-fit:cover;display:block}
+  .thumb div{padding:8px 10px;line-height:1.5;color:var(--muted)}
+  .thumb b{color:var(--text);display:block;font-size:12.5px}
+  select{width:100%;background:var(--navy);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 13px;font-size:15px;font-family:inherit}
   @media print{#cam-wrap{display:none!important}}
   @media print{body{background:#fff;color:#111}header,.no-print{display:none!important}.card{background:#fff;border:1px solid #ccc;box-shadow:none;color:#111}.hint,.sub{color:#444}th{background:#eee;color:#111}td{border-color:#ccc}}
 </style>
@@ -88,7 +109,7 @@
     <div class="shield">🛡️</div>
     <div>
       <h1>Exam <span>Tab Guard</span></h1>
-      <div class="sub">Cheating Detector — camera proctoring, tab switch, copy/paste aur focus loss ki nigrani</div>
+      <div class="sub">Cheating Detector — room scan, dual camera, object detection, tab switch ki nigrani</div>
     </div>
   </div>
   <div class="badge">Usman Akbar &nbsp;•&nbsp; <b>24MDBCS675</b> &nbsp;•&nbsp; UET Mardan</div>
@@ -116,7 +137,29 @@
         <small>Front camera corner mein dikhega. Exam shuru honay se pehle 3 second seedha camera ki taraf
         dekho (calibration). Left/right/neeche dekhna, chehra gayab hona, ya do chehre nazar aana —
         sustained ho to warning lagegi aur max warnings par exam auto-submit ho jayega.
-        Video sirf isi browser mein rehti hai — <b>koi upload ya recording nahi hoti</b>.</small></span></label>
+        Live video sirf isi browser mein rehti hai — <b>koi upload nahi hota</b>; room scan/continuous snapshots report ke liye local save hoti hain aur student ko bhi dikhti hain.</small></span></label>
+      <label class="camtoggle"><input type="checkbox" id="in-roomscan" checked>
+        <span>🔄 <b>Room Scan lazmi hai</b> — exam se pehle poora kamra dikhana hoga
+        <small>Student camera/laptop/phone ko aahista ghuma kar 5 hisay dikhayega: desk + screen ke peeche,
+        left, right, apne peeche ka kamra, aur poora 360°. Har hisay ki snapshot time ke saath teacher
+        report mein jayegi. Scan poora kiye baghair exam shuru nahi hoga — notebook/TikTok screen ke
+        peeche chhupana mushkil ho jayega.</small></span></label>
+      <label class="camtoggle"><input type="checkbox" id="in-backcam" checked>
+        <span>📸 <b>Back Camera bhi ON karo</b> (agar device mein hai)
+        <small>Phone/tablet par front camera chehra dekhega aur back camera desk/screen ke peeche wala
+        hissa. Laptop mein aam tor par sirf ek camera hota hai — phir saaf message ayega ke back camera
+        nahi mila, aur room scan + random recheck hi hifazat hogi. Jhoota dawa nahi hoga.</small></span></label>
+      <label class="camtoggle"><input type="checkbox" id="in-objects" checked>
+        <span>📱 <b>Object Detection</b> — mobile, kitab, extra banda pakro
+        <small>COCO-SSD model browser ke andar chalta hai. Front ya back camera mein cell phone, book,
+        dusra laptop/TV, ya extra person sustained nazar aye to warning lagegi. Model load na ho to
+        saaf likha ayega, jhooti warning nahi lagegi.</small></span></label>
+      <div class="grid" style="margin-top:14px">
+        <div><label>Random Room Recheck (minutes, 0 = band)</label>
+          <input type="number" id="in-recheck" value="3" min="0" max="60"></div>
+        <div><label>Recheck ka tareeqa</label>
+          <input type="text" value="Random waqt par exam rukega, dobara scan hoga" readonly></div>
+      </div>
       <div id="cam-status">Camera abhi test nahi hua. Pehle <b>Test Camera</b> dabao, browser permission dega.</div>
       <div class="row">
         <button class="btn ghost" id="btn-camtest">📷 &nbsp;Test Camera</button>
@@ -137,14 +180,43 @@
         <div class="rule"><b>📷 Idhar Udhar Dekhna</b>Camera se chehra left/right/neeche ghuma, 2 second se zyada</div>
         <div class="rule"><b>🫥 Chehra Gayab</b>Camera ke samne koi chehra nahi, 3 second se zyada</div>
         <div class="rule"><b>👥 Do Chehre</b>Ek se zyada chehra camera mein nazar aana</div>
+        <div class="rule"><b>🔄 Room Scan</b>Exam se pehle 5 directions ki snapshots, scan baghair exam nahi</div>
+        <div class="rule"><b>📸 Back Camera</b>Device mein ho to desk/screen ke peeche ki live nigrani</div>
+        <div class="rule"><b>📱 Mobile / Kitab</b>Object detection se phone, book, extra laptop/person</div>
+        <div class="rule"><b>🎲 Random Recheck</b>Exam ke beech achanak dobara room scan, timer ruk jata hai</div>
       </div>
     </div>
 
-    <div class="limit">⚠️ <b>Honest limit:</b> Camera chehre ki <b>position ka andaza</b> lagata hai — aankhon ki
-    harkat bilkul sahi nahi parh sakta, aur god mein rakha mobile jo camera mein nazar hi na aye, wo bhi
-    <b>nahi</b> pakar sakta. Dusri device ya paas betha dost bhi nahi. Roshni kam ho to face detection
-    kamzor ho jata hai. Is liye camera warning saboot hai, faisla teacher ka hoga — asal exam mein teacher
-    ki maujoodgi phir bhi zaroori hai. Ye tool ek madad hai, mukammal hal nahi.</div>
+    <div class="limit">⚠️ <b>Honest limit:</b> Ek front camera physically screen ke <b>peeche nahi dekh
+    sakta</b> — notebook ya TikTok wahan chhup sakta hai. Isi liye room scan, back camera (agar device
+    mein ho), object detection aur random recheck lagaye hain: cheating <b>mushkil</b> ho jati hai,
+    lekin guarantee phir bhi nahi. Camera chehre ki position ka andaza lagata hai, aankhen bilkul sahi
+    nahi parh sakta, aur jo cheez kisi camera mein nazar hi na aye wo pakri nahi ja sakti. Roshni kam
+    ho to detection kamzor ho jata hai. Warning saboot hai, faisla teacher ka hoga.</div>
+  </section>
+
+  <!-- ============ 1B) ROOM SCAN ============ -->
+  <section id="view-roomscan" class="hidden">
+    <div class="card">
+      <h2><span class="dot">●</span> <span id="scan-title">Room Scan — poora kamra dikhao</span></h2>
+      <p class="hint" id="scan-hint">Camera/laptop/phone ko aahista ghumao. Har hisay par ruk kar
+      <b>Snapshot Lo</b> dabao. Andhera ya ek jaisi tasveer qabool nahi hogi — asal mein ghumana parega.
+      Mobile, kitab ya dusra banda nazar aya to snapshot reject ho jayegi, pehle wo hatao.</p>
+      <div class="scanwrap">
+        <video id="scan-video" autoplay playsinline muted></video>
+        <div class="feedlabel" id="scan-feedlabel">Camera</div>
+      </div>
+      <div class="chips" id="scan-chips"></div>
+      <div id="scan-status">Tayyar ho jao...</div>
+      <div class="row">
+        <button class="btn" id="btn-scan-capture">📸 &nbsp;Snapshot Lo</button>
+        <button class="btn ghost" id="btn-scan-finish" disabled>✅ &nbsp;Scan Poora — Aage Barho</button>
+        <button class="btn ghost" id="btn-scan-cancel">↺ &nbsp;Wapas</button>
+      </div>
+      <div class="thumbs" id="scan-thumbs"></div>
+      <p class="hint" style="margin-top:14px">Privacy: snapshots sirf isi browser mein rehti hain aur
+      teacher report mein student ko bhi dikhti hain. Kahin upload nahi hoti.</p>
+    </div>
   </section>
 
   <!-- ============ 2) EXAM SCREEN ============ -->
@@ -187,14 +259,19 @@
         <thead><tr><th>#</th><th>Time</th><th>Exam Time</th><th>Event</th><th>Detail</th><th>Type</th></tr></thead>
         <tbody id="rp-table"></tbody>
       </table></div>
+      <h2 style="font-size:15px;margin:20px 0 10px">Room Scan Snapshots (time ke saath)</h2>
+      <p class="hint" id="rp-scan-meta"></p>
+      <div class="thumbs" id="rp-snapshots"></div>
       <h2 style="font-size:15px;margin:20px 0 10px">Student ke Jawab</h2>
       <div id="rp-answers"></div>
-      <div class="limit" style="margin-top:16px">⚠️ <b>Honest limit:</b> Camera warnings chehre ki position ke
-      andazay par hain — aankhen aur camera se bahar rakha mobile ye nahi dekh sakta. Dusra phone ya
-      dusri device bhi nahi pakri ja sakti. Teacher log dekh kar khud faisla kare.</div>
+      <div class="limit" style="margin-top:16px">⚠️ <b>Honest limit:</b> Room scan + back camera +
+      object detection cheating ko mushkil banate hain, guarantee nahi dete. Ek front camera screen ke
+      peeche nahi dekh sakta, aur jo cheez kisi camera/scan mein nazar na aye wo pakri nahi ja sakti.
+      Teacher snapshots aur log dekh kar khud faisla kare.</div>
       <div class="row no-print">
         <button class="btn small" id="btn-txt">⬇ Download Report (.txt)</button>
         <button class="btn small ghost" id="btn-json">⬇ Download Data (.json)</button>
+        <button class="btn small ghost" id="btn-snapshots">⬇ Download Snapshots (.html)</button>
         <button class="btn small ghost" id="btn-print">🖨 Print Report</button>
         <button class="btn small ghost" id="btn-again">↺ Naya Exam</button>
       </div>
@@ -202,8 +279,15 @@
   </section>
 </main>
 <div id="cam-wrap" class="hidden">
-  <video id="cam-video" autoplay playsinline muted></video>
-  <canvas id="cam-box"></canvas>
+  <div class="camfeed">
+    <video id="cam-video" autoplay playsinline muted></video>
+    <canvas id="cam-box"></canvas>
+    <div class="feedlabel">Front — chehra</div>
+  </div>
+  <div class="camfeed hidden" id="back-wrap">
+    <video id="back-video" autoplay playsinline muted></video>
+    <div class="feedlabel">Back — desk / screen ke peeche</div>
+  </div>
   <div id="cam-pill">📷 Camera</div>
 </div>
 <footer>Exam Tab Guard — Information Security Semester Project<br>
@@ -232,7 +316,8 @@ function createState(cfg){
     exam: cfg.exam, subject: cfg.subject, student: cfg.student, roll: cfg.roll,
     durationMin: cfg.durationMin, maxWarnings: cfg.maxWarnings,
     startedAt: null, endedAt: null, endReason: null,
-    warnings: 0, events: [], answers: {}, autoSubmitted: false
+    warnings: 0, events: [], answers: {}, autoSubmitted: false,
+    roomScans: [], snapshots: [], cameraInfo: {}
   };
 }
 /* Ek event log karo. warning=true ho to warning count barhega.
@@ -302,9 +387,24 @@ function buildReportText(state){
     lines.push("    Jawab: "+shown);
   });
   lines.push("");
-  lines.push("Note: Camera warnings chehre ki position ke andazay par hain; aankhen aur camera se");
+  lines.push("ROOM SCAN SNAPSHOTS (" + (state.snapshots ? state.snapshots.length : 0) + ")");
+  lines.push("-------------------");
+  if(state.cameraInfo){
+    lines.push("Front camera: " + (state.cameraInfo.front || "-"));
+    lines.push("Back camera: " + (state.cameraInfo.back || "-"));
+    lines.push("Object detection: " + (state.cameraInfo.objects || "-"));
+    lines.push("Continuous monitoring: " + (state.cameraInfo.continuous || "-"));
+  }
+  (state.snapshots || []).forEach(function(sn, i){
+    lines.push((i+1) + ". [" + sn.clock + "] " + sn.kind + " / " + sn.label +
+      " — roshni " + sn.brightness + ", motion " + sn.motion +
+      (sn.objects && sn.objects.length ? " — OBJECT: " + sn.objects.join(", ") : " — saaf"));
+  });
+  lines.push("");
+  lines.push("Note: Room scan + back camera + object detection cheating mushkil banate hain,");
+  lines.push("guarantee nahi. Ek front camera screen ke peeche nahi dekh sakta.");
   lines.push("bahar rakha mobile nahi dekha ja sakta. Dusra phone/device bhi nahi pakra ja sakta.");
-  lines.push("Video browser se bahar nahi gayi — koi upload/recording nahi hui.");
+  lines.push("Live video browser se bahar nahi gayi — koi upload nahi hua; snapshots local report mein hain.");
   return lines.join("\n");
 }
 function buildReportJSON(state){
@@ -315,7 +415,15 @@ function buildReportJSON(state){
     endedAt: state.endedAt ? state.endedAt.toISOString() : null,
     endReason: state.endReason, autoSubmitted: state.autoSubmitted,
     totalWarnings: state.warnings, integrityScore: integrityScore(state),
-    verdict: verdict(state).label, events: state.events, answers: state.answers
+    verdict: verdict(state).label, events: state.events, answers: state.answers,
+    cameraInfo: state.cameraInfo || {},
+    roomScans: (state.roomScans || []).map(function(sc){
+      return {kind:sc.kind, startedAt:sc.startedAt, complete:sc.complete,
+        snapshots:sc.snapshots.map(snapshotMeta)};
+    }),
+    snapshots: (state.snapshots || []).map(function(sn){
+      var m = snapshotMeta(sn); m.dataUrl = sn.dataUrl || null; return m;
+    })
   };
 }
 /* ---- Camera proctoring: pure logic ----
@@ -386,6 +494,156 @@ function updateCameraTracker(tracker, cls, nowMs){
   }
   return null;
 }
+
+/* ---- Room scan / dual camera / object detection: pure logic ----
+   Front camera screen ke peeche nahi dekh sakta, is liye:
+   pre-exam 360 room scan + back camera + COCO-SSD objects +
+   exam bhar continuous monitoring + periodic snapshots. */
+var ROOM_DIRECTIONS = [
+  {key:"desk",   label:"Desk + Screen ke Peeche",
+   instruction:"Camera ko desk aur screen ke peeche wali jagah ki taraf ghumao — notebook/mobile wahan chhupa hota hai"},
+  {key:"left",   label:"Left Side",
+   instruction:"Camera aahista left taraf ghumao, poori left side dikhao"},
+  {key:"right",  label:"Right Side",
+   instruction:"Camera aahista right taraf ghumao, poori right side dikhao"},
+  {key:"behind", label:"Apne Peeche ka Kamra",
+   instruction:"Camera apne peeche ghumao — peeche koi banda ya screen to nahi"},
+  {key:"full360",label:"Poora 360° Final",
+   instruction:"Aahista poora 360 degree ghuma kar final snapshot lo"}
+];
+var RECHECK_KEYS = ["left","right","behind"];
+function scanDirections(kind){
+  if(kind === "recheck")
+    return ROOM_DIRECTIONS.filter(function(d){ return RECHECK_KEYS.indexOf(d.key) !== -1; });
+  return ROOM_DIRECTIONS.slice();
+}
+function createRoomScan(kind, now){
+  var at = now || new Date();
+  return {kind:kind || "pre", startedAt:at.toISOString(), snapshots:[], complete:false};
+}
+function expectedDirection(scan){
+  var dirs = scanDirections(scan.kind);
+  return scan.snapshots.length < dirs.length ? dirs[scan.snapshots.length] : null;
+}
+function roomScanComplete(scan){
+  return !!scan && scan.snapshots.length >= scanDirections(scan.kind).length;
+}
+/* Snapshot qabool karne ke usool: sahi direction ki bari, roshni kaafi,
+   pehli ke baad asal harkat (motion) aur pehle se mukhtalif tasveer. */
+function addRoomSnapshot(scan, snap){
+  var exp = expectedDirection(scan);
+  if(!exp) return {ok:false, reason:"Scan pehle hi poora hai"};
+  if(snap.direction !== exp.key)
+    return {ok:false, reason:"Pehle '" + exp.label + "' dikhao, bari usi ki hai"};
+  if(!(snap.brightness >= 25))
+    return {ok:false, reason:"Bohat andhera hai (roshni " + snap.brightness + ") — light on karo, phir snapshot lo"};
+  var prev = scan.snapshots[scan.snapshots.length - 1];
+  if(prev && snap.hash && prev.hash && snap.hash === prev.hash)
+    return {ok:false, reason:"Ye bilkul pehle wali tasveer hai — camera asal mein ghumao"};
+  if(prev && !(snap.motion >= 2.5))
+    return {ok:false, reason:"Camera hila hi nahi (motion " + snap.motion + ") — aahista ghuma kar nayi jagah dikhao"};
+  var at = snap.at || new Date();
+  var saved = {direction:snap.direction, label:exp.label, kind:scan.kind,
+    time:at.toISOString(), clock:at.toLocaleTimeString("en-GB"),
+    brightness:Math.round(snap.brightness), motion:Math.round((snap.motion||0)*10)/10,
+    hash:snap.hash || null, feed:snap.feed || "front",
+    objects:snap.objects || [], dataUrl:snap.dataUrl || null};
+  scan.snapshots.push(saved);
+  scan.complete = roomScanComplete(scan);
+  return {ok:true, snapshot:saved, complete:scan.complete};
+}
+function snapshotMeta(sn){
+  return {direction:sn.direction, label:sn.label, kind:sn.kind, feed:sn.feed,
+    time:sn.time, clock:sn.clock, brightness:sn.brightness, motion:sn.motion,
+    objects:sn.objects || []};
+}
+/* Frame ke pixels se roshni + harkat + pehchan (hash). rgba = ImageData.data */
+function computeFrameStats(rgba, prevGray){
+  var gray = [], sum = 0, count = 0;
+  for(var i=0;i+3<rgba.length;i+=16){ /* har 4th pixel */
+    var g = Math.round(0.299*rgba[i] + 0.587*rgba[i+1] + 0.114*rgba[i+2]);
+    gray.push(g); sum += g; count++;
+  }
+  var brightness = count ? sum/count : 0;
+  var motion = 0;
+  if(prevGray && prevGray.length === gray.length && count){
+    var diff = 0;
+    for(var j=0;j<gray.length;j++) diff += Math.abs(gray[j] - prevGray[j]);
+    motion = diff/count;
+  }
+  var hash = 2166136261;
+  for(var k=0;k<gray.length;k+=7){
+    hash ^= (gray[k] >> 3);
+    hash = (hash * 16777619) >>> 0;
+  }
+  return {brightness:Math.round(brightness*10)/10,
+    motion:Math.round(motion*10)/10, hash:"h"+hash.toString(16), gray:gray};
+}
+/* COCO-SSD predictions -> warning findings. feed: "front" | "back" */
+var OBJECT_LABELS = {
+  "phone":"Cell phone nazar aya",
+  "book":"Kitab/notebook nazar ayi",
+  "extra-laptop":"Dusra laptop nazar aya",
+  "tv":"TV/dusri screen nazar ayi",
+  "extra-person":"Ek se zyada banda nazar aya",
+  "person-behind":"Screen ke peeche / back camera mein banda nazar aya"
+};
+function classifyObjects(predictions, feed){
+  var findings = [], persons = 0;
+  (predictions || []).forEach(function(pr){
+    if(!pr || !(pr.score >= 0.55)) return;
+    var cls = String(pr.class || "").toLowerCase();
+    if(cls === "person"){ persons++; return; }
+    var key = null;
+    if(cls === "cell phone") key = "phone";
+    else if(cls === "book") key = "book";
+    else if(cls === "laptop") key = "extra-laptop";
+    else if(cls === "tv") key = "tv";
+    if(key) findings.push({key:key, feed:feed, score:Math.round(pr.score*100)/100,
+      label:OBJECT_LABELS[key] + " (" + feed + " camera)"});
+  });
+  if(feed === "front" && persons > 1)
+    findings.push({key:"extra-person", feed:feed, score:1, count:persons,
+      label:OBJECT_LABELS["extra-person"] + " (front camera, " + persons + " bande)"});
+  if(feed === "back" && persons >= 1)
+    findings.push({key:"person-behind", feed:feed, score:1, count:persons,
+      label:OBJECT_LABELS["person-behind"]});
+  return findings;
+}
+/* Object warning: 2 lagatar detections par, phir 20s cooldown. */
+function createObjectTracker(){ return {counts:{}, lastWarn:{}}; }
+function updateObjectTracker(tracker, findings, nowMs){
+  var seen = {}, hits = [];
+  (findings || []).forEach(function(f){
+    var id = f.feed + ":" + f.key;
+    seen[id] = true;
+    tracker.counts[id] = (tracker.counts[id] || 0) + 1;
+    var last = tracker.lastWarn[id];
+    if(tracker.counts[id] >= 2 && (last === undefined || nowMs - last >= 20000)){
+      tracker.lastWarn[id] = nowMs;
+      hits.push(f);
+    }
+  });
+  Object.keys(tracker.counts).forEach(function(id){
+    if(!seen[id]) delete tracker.counts[id];
+  });
+  return hits;
+}
+/* Random recheck: set minutes ke 70%..130% ke beech kabhi bhi */
+function nextRecheckDelayMs(minutes, randomValue){
+  var m = Number(minutes);
+  if(!(m > 0)) return null;
+  var r = (typeof randomValue === "number") ? randomValue : Math.random();
+  return Math.round(m * 60000 * (0.7 + 0.6 * r));
+}
+/* Continuous monitoring snapshots: har itne second, cap ke saath */
+var CONTINUOUS_SNAPSHOT_SEC = 20;
+var CONTINUOUS_SNAPSHOT_CAP = 60;
+function shouldTakeContinuousSnapshot(lastAtMs, nowMs, count){
+  if(count >= CONTINUOUS_SNAPSHOT_CAP) return false;
+  if(!lastAtMs) return true;
+  return nowMs - lastAtMs >= CONTINUOUS_SNAPSHOT_SEC * 1000;
+}
 /*PURE-END*/
 
 /* ============================================================
@@ -393,11 +651,14 @@ function updateCameraTracker(tracker, cls, nowMs){
    ============================================================ */
 var S = null;            // current exam state
 var timerId = null, secondsLeft = 0, examRunning = false, wasFullscreen = false;
+var examPaused = false;  // room recheck ke dauran timer rukta hai
+var preExam = {roomScan:null, backStatus:"abhi try nahi hua",
+  objectStatus:"abhi try nahi hua", continuousStatus:"band"};
 var lastWarnAt = {};     // ek hi lamhe ke duplicate events rokne ke liye
 
 function $(id){ return document.getElementById(id); }
 function show(view){
-  ["setup","exam","report"].forEach(function(v){
+  ["setup","roomscan","exam","report"].forEach(function(v){
     $("view-"+v).classList.toggle("hidden", v !== view);
   });
   window.scrollTo(0,0);
@@ -471,10 +732,25 @@ function startExam(useFullscreen){
   $("ex-warncount").textContent = "0";
   $("ex-warnmax").textContent = "/ max " + S.maxWarnings;
   $("banner").classList.add("hidden");
+  if(preExam.roomScan){
+    S.roomScans.push(preExam.roomScan);
+    preExam.roomScan.snapshots.forEach(function(sn){ S.snapshots.push(sn); });
+  }
+  S.cameraInfo = {
+    front: cam.stream ? "ON (chehra nigrani)" : "OFF",
+    back: preExam.backStatus,
+    objects: preExam.objectStatus,
+    continuous: preExam.continuousStatus
+  };
   renderQuestions();
   logEvent(S, "Exam Start", "Exam shuru hua — nigrani ON", false);
+  if(preExam.roomScan)
+    logEvent(S, "Room Scan", "Pre-exam 360 room scan poora — " +
+      preExam.roomScan.snapshots.length + " snapshots report mein hain", false);
   renderLog(); tickTimer(); show("exam");
   timerId = setInterval(tickTimer, 1000);
+  startContinuousMonitoring();
+  scheduleRecheck();
   if(useFullscreen && document.documentElement.requestFullscreen){
     document.documentElement.requestFullscreen().catch(function(){
       info("Fullscreen", "Fullscreen nahi khula (browser ne roka) — nigrani phir bhi ON hai");
@@ -482,6 +758,7 @@ function startExam(useFullscreen){
   }
 }
 function tickTimer(){
+  if(examPaused) return;
   $("ex-timer").textContent = formatTime(secondsLeft);
   $("ex-timer").classList.toggle("low", secondsLeft <= 60);
   if(secondsLeft <= 0){ finishExam("Waqt khatam — auto-submit"); return; }
@@ -489,8 +766,11 @@ function tickTimer(){
 }
 function finishExam(reason){
   if(!examRunning) return;
-  examRunning = false;
+  examRunning = false; examPaused = false;
   clearInterval(timerId);
+  stopContinuousMonitoring();
+  if(recheckTimerId){ clearTimeout(recheckTimerId); recheckTimerId = null; }
+  if(scanCtx.deadlineId){ clearTimeout(scanCtx.deadlineId); scanCtx.deadlineId = null; }
   S.endedAt = new Date(); S.endReason = reason;
   logEvent(S, "Exam End", reason, false);
   stopCamera();
@@ -516,6 +796,20 @@ function renderReport(){
       '</td><td><span class="pill '+(e.warning?"warn":"info")+'">'+
       (e.warning?"WARNING":"info")+"</span></td></tr>";
   }).join("");
+  $("rp-scan-meta").textContent =
+    "Front: " + (S.cameraInfo.front || "-") + " • Back: " + (S.cameraInfo.back || "-") +
+    " • Object detection: " + (S.cameraInfo.objects || "-") +
+    " • Continuous: " + (S.cameraInfo.continuous || "-") +
+    " • Kul snapshots: " + S.snapshots.length;
+  $("rp-snapshots").innerHTML = S.snapshots.length ? S.snapshots.map(function(sn){
+    return '<div class="thumb">' +
+      (sn.dataUrl ? '<img src="' + sn.dataUrl + '" alt="">' : "") +
+      "<div><b>" + esc(sn.label) + "</b>" + esc(sn.kind) + " • " + esc(sn.feed) +
+      " camera • " + sn.clock + "<br>Roshni " + sn.brightness + " • Motion " + sn.motion +
+      (sn.objects && sn.objects.length
+        ? '<br><span style="color:var(--red)">OBJECT: ' + esc(sn.objects.join(", ")) + "</span>"
+        : "<br>Saaf") + "</div></div>";
+  }).join("") : '<p class="hint">Koi room scan snapshot nahi hai.</p>';
   $("rp-answers").innerHTML = QUESTIONS.map(function(q,i){
     var a = S.answers[i];
     var shown = (a===undefined||a===null||String(a).trim()==="") ? "<i style='color:var(--muted)'>(jawab nahi diya)</i>"
@@ -658,6 +952,9 @@ function startCamLoop(){
 }
 function stopCamera(){
   if(cam.loopId){ clearInterval(cam.loopId); cam.loopId = null; }
+  stopContinuousMonitoring();
+  if(backCam.stream){ backCam.stream.getTracks().forEach(function(t){ t.stop(); }); backCam.stream = null; }
+  $("back-wrap").classList.add("hidden");
   if(cam.stream){ cam.stream.getTracks().forEach(function(t){ t.stop(); }); cam.stream = null; }
   cam.mode = "idle"; cam.baseline = null; cam.tracker = createCameraTracker();
   $("cam-wrap").classList.add("hidden");
@@ -682,7 +979,8 @@ async function camTick(){
         faces.length === 1 ? "ok" : "warn");
       return;
     }
-    if(cam.mode !== "exam" || !examRunning) return;
+    if(cam.mode === "roomscan"){ drawFaceBox(faces, true); return; }
+    if(cam.mode !== "exam" || !examRunning || examPaused) return;
     if(document.hidden){ cam.tracker = createCameraTracker(); return; }
     if(cls.status === "ok") camPill("📷 Theek hai — exam ki taraf dekho ✅", "ok");
     else camPill("📷 " + cls.label, "warn");
@@ -697,6 +995,19 @@ async function camTick(){
 async function testCamera(){
   if(!await ensureCamera()) return;
   cam.mode = "test"; startCamLoop();
+  var msgs = [];
+  if($("in-backcam").checked){
+    msgs.push(await ensureBackCamera()
+      ? "✅ Back camera mil gaya — corner mein dusri video dikh rahi hai."
+      : "ℹ️ Back camera nahi mila — is device mein sirf front camera hai. Room scan + random recheck hoga.");
+  }
+  if($("in-objects").checked){
+    camStatus("Object detection model load ho raha hai (pehli dafa thora waqt lagega)...", "wait");
+    msgs.push(await ensureObjectModel()
+      ? "✅ Object detection ready hai — mobile/kitab/extra banda pakra jayega."
+      : "⚠️ Object detection load nahi hua — internet check karo. Jhooti warning nahi lagegi.");
+  }
+  if(msgs.length) camStatus(msgs.join(" "), "ok");
 }
 async function calibrateCamera(){
   cam.samples = []; cam.calibrating = true; startCamLoop();
@@ -715,21 +1026,318 @@ async function calibrateCamera(){
   camStatus("✅ Calibration ho gayi. Ab exam ke dauran idhar udhar dekha to warning lagegi.", "ok");
   return true;
 }
-async function startWithCamera(){
-  if(!$("in-camera").checked){ startExam(true); return; }
-  if(!await ensureCamera()) return;
-  /* Fullscreen pehle lo — calibration ke baad browser user-gesture
-     khatam samajh kar fullscreen rok sakta hai */
-  if(document.documentElement.requestFullscreen && !document.fullscreenElement){
-    try{ await document.documentElement.requestFullscreen(); }catch(e){}
-  }
+async function beginExamAfterScan(){
+  show("setup");
   if(cam.detector && !await calibrateCamera()) return;
   cam.mode = "exam"; startCamLoop();
   startExam(!document.fullscreenElement);
   info("Camera Proctoring", cam.detector
     ? "Camera ON, calibration ho gayi — chehre ki nigrani shuru"
     : "Camera ON lekin face detection load nahi hua — sirf preview, camera warnings nahi lagengi");
-  camPill("📷 Camera nigrani ON", "ok");
+  info("Continuous Monitoring", preExam.continuousStatus +
+    " | Back camera: " + preExam.backStatus +
+    " | Objects: " + preExam.objectStatus);
+  camPill(backCam.stream ? "📷 Front+Back nigrani ON" : "📷 Camera nigrani ON", "ok");
+}
+async function startWithCamera(){
+  if(!$("in-camera").checked){ startExam(true); return; }
+  if(!await ensureCamera()) return;
+  if($("in-backcam").checked) await ensureBackCamera();
+  else preExam.backStatus = "teacher ne OFF rakha hai";
+  if($("in-objects").checked){
+    camStatus("Object detection model load ho raha hai...", "wait");
+    await ensureObjectModel();
+  } else preExam.objectStatus = "teacher ne OFF rakha hai";
+  /* Fullscreen pehle lo — scan/calibration ke baad browser user-gesture
+     khatam samajh kar fullscreen rok sakta hai */
+  if(document.documentElement.requestFullscreen && !document.fullscreenElement){
+    try{ await document.documentElement.requestFullscreen(); }catch(e){}
+  }
+  if($("in-roomscan").checked){
+    /* Pre-exam full room scan lazmi — poora kiye baghair exam nahi */
+    runRoomScan("pre", function(completed){
+      if(completed) beginExamAfterScan();
+      else { show("setup"); camStatus("Room scan poora kiye baghair exam shuru nahi hoga.", "bad"); }
+    });
+    return;
+  }
+  preExam.roomScan = null;
+  beginExamAfterScan();
+}
+
+/* ============================================================
+   ROOM SCAN + BACK CAMERA + OBJECT DETECTION + CONTINUOUS
+   Pre-exam full 360 scan lazmi, phir poore test mein:
+   back camera live + COCO-SSD objects + periodic snapshots
+   + random room recheck. Sab kuch browser ke andar, local.
+   ============================================================ */
+var backCam = {stream:null, label:null};
+var objectModel = null, objectBusy = false, objectFeedTurn = "back";
+var objectTracker = createObjectTracker();
+var continuousId = null, lastContinuousAt = 0, continuousCount = 0;
+var recheckTimerId = null;
+var scanCtx = {active:false, kind:"pre", scan:null, onDone:null,
+  prevGray:null, deadlineId:null, busy:false};
+
+function scanStatus(text, cls){
+  var el = $("scan-status"); el.textContent = text; el.className = cls || "";
+  el.id = "scan-status";
+}
+/* Back/environment camera: front se mukhtalif device hi qabool hai.
+   Ek hi camera wale laptop par jhoota "back camera" nahi dikhayenge. */
+async function ensureBackCamera(){
+  if(backCam.stream) return true;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    preExam.backStatus = "browser support nahi";
+    return false;
+  }
+  var frontId = null;
+  if(cam.stream){
+    var ft = cam.stream.getVideoTracks()[0];
+    if(ft && ft.getSettings) frontId = ft.getSettings().deviceId || null;
+  }
+  var candidates = [];
+  try{
+    var devices = await navigator.mediaDevices.enumerateDevices();
+    candidates = devices.filter(function(d){
+      return d.kind === "videoinput" && d.deviceId && d.deviceId !== frontId;
+    });
+  }catch(e){}
+  /* Pehle environment facingMode, phir har dusri device bari bari */
+  var attempts = [{video:{facingMode:{exact:"environment"},
+      width:{ideal:640}, height:{ideal:480}}, audio:false}];
+  candidates.forEach(function(d){
+    attempts.push({video:{deviceId:{exact:d.deviceId},
+      width:{ideal:640}, height:{ideal:480}}, audio:false});
+  });
+  for(var i=0;i<attempts.length;i++){
+    try{
+      var stream = await navigator.mediaDevices.getUserMedia(attempts[i]);
+      var track = stream.getVideoTracks()[0];
+      var id = track && track.getSettings ? track.getSettings().deviceId : null;
+      if(frontId && id && id === frontId){ /* wahi front camera hai */
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        continue;
+      }
+      backCam.stream = stream;
+      backCam.label = (track && track.label) || "back camera";
+      var bv = $("back-video");
+      bv.srcObject = stream;
+      $("back-wrap").classList.remove("hidden");
+      track.addEventListener("ended", function(){
+        if(examRunning) warn("Back Camera Off", "Exam ke dauran back camera band ho gaya");
+      });
+      preExam.backStatus = "ON (" + backCam.label + ") — desk/screen ke peeche live nigrani";
+      return true;
+    }catch(e){ /* agli koshish */ }
+  }
+  preExam.backStatus = "nahi mila — is device mein sirf ek (front) camera hai; " +
+    "room scan + random recheck + continuous front snapshots hi hifazat hain";
+  return false;
+}
+/* COCO-SSD (TensorFlow.js) — browser ke andar, koi upload nahi */
+async function ensureObjectModel(){
+  if(objectModel) return true;
+  try{
+    if(!window.tf)
+      await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js");
+    if(!window.cocoSsd)
+      await loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js");
+    objectModel = await window.cocoSsd.load({base:"lite_mobilenet_v2"});
+    preExam.objectStatus = "ON (COCO-SSD) — cell phone, book, dusra laptop/TV, extra person";
+    return true;
+  }catch(e){
+    preExam.objectStatus = "load nahi hua (internet/model) — object warnings nahi lagengi, jhooti warning nahi di jayegi";
+    return false;
+  }
+}
+async function detectObjectsOn(video, feed){
+  if(!objectModel || !video || video.readyState < 2) return [];
+  var preds = await objectModel.detect(video, 10, 0.5);
+  return classifyObjects(preds, feed);
+}
+/* Ek snapshot: tasveer + roshni/motion/hash + object findings */
+async function captureSnapshot(video, feed, kind, direction, label, prevGray){
+  var cv = document.createElement("canvas");
+  cv.width = 320; cv.height = 240;
+  var ctx = cv.getContext("2d");
+  if(feed === "front"){ ctx.translate(320,0); ctx.scale(-1,1); }
+  ctx.drawImage(video, 0, 0, 320, 240);
+  var img = ctx.getImageData(0, 0, 320, 240);
+  var stats = computeFrameStats(img.data, prevGray);
+  var findings = [];
+  try{ findings = await detectObjectsOn(video, feed); }catch(e){}
+  return {
+    direction:direction, label:label, kind:kind, feed:feed, at:new Date(),
+    brightness:stats.brightness, motion:stats.motion, hash:stats.hash,
+    gray:stats.gray, findings:findings,
+    objects:findings.map(function(f){ return f.label; }),
+    dataUrl:cv.toDataURL("image/jpeg", 0.72)
+  };
+}
+function scanVideoAndFeed(){
+  if(backCam.stream) return {video:$("scan-video"), feed:"back"};
+  return {video:$("scan-video"), feed:"front"};
+}
+function renderScan(){
+  var scan = scanCtx.scan, dirs = scanDirections(scan.kind);
+  var exp = expectedDirection(scan);
+  $("scan-chips").innerHTML = dirs.map(function(d, i){
+    var cls = i < scan.snapshots.length ? "done" : (exp && d.key === exp.key ? "now" : "");
+    return '<span class="chip ' + cls + '">' +
+      (i < scan.snapshots.length ? "✅ " : (exp && d.key === exp.key ? "👉 " : "")) +
+      esc(d.label) + "</span>";
+  }).join("");
+  $("scan-thumbs").innerHTML = scan.snapshots.map(function(sn){
+    return '<div class="thumb"><img src="' + sn.dataUrl + '" alt=""><div><b>' +
+      esc(sn.label) + "</b>" + sn.clock + " • roshni " + sn.brightness +
+      " • motion " + sn.motion + "</div></div>";
+  }).join("");
+  $("btn-scan-finish").disabled = !roomScanComplete(scan);
+  if(exp){
+    scanStatus("👉 " + exp.instruction + " — phir Snapshot Lo dabao. (" +
+      (scan.snapshots.length + 1) + "/" + dirs.length + ")", "wait");
+  } else {
+    scanStatus("✅ Room scan poora ho gaya. 'Scan Poora' dabao.", "ok");
+  }
+}
+function runRoomScan(kind, onDone){
+  scanCtx = {active:true, kind:kind, scan:createRoomScan(kind),
+    onDone:onDone, prevGray:null, deadlineId:null, busy:false};
+  var useBack = !!backCam.stream;
+  var sv = $("scan-video");
+  sv.srcObject = useBack ? backCam.stream : cam.stream;
+  sv.classList.toggle("mirror", !useBack);
+  $("scan-feedlabel").textContent = useBack
+    ? "Back camera — kamra dikhao" : "Front camera — laptop/phone ghuma kar kamra dikhao";
+  $("scan-title").textContent = kind === "recheck"
+    ? "🎲 Random Room Recheck — dobara kamra dikhao (timer ruka hua hai)"
+    : "Room Scan — exam se pehle poora kamra dikhao";
+  $("btn-scan-cancel").classList.toggle("hidden", kind === "recheck");
+  cam.mode = "roomscan"; startCamLoop();
+  show("roomscan");
+  renderScan();
+  if(kind === "recheck"){
+    scanCtx.deadlineId = setTimeout(function(){
+      if(!scanCtx.active) return;
+      warn("Room Recheck Timeout", "Random room recheck 90 second mein poora nahi hua");
+      finishRoomScan(false);
+    }, 90000);
+  }
+}
+async function captureScanStep(){
+  if(!scanCtx.active || scanCtx.busy) return;
+  var exp = expectedDirection(scanCtx.scan);
+  if(!exp) return;
+  scanCtx.busy = true;
+  try{
+    var vf = scanVideoAndFeed();
+    if(vf.video.readyState < 2){
+      scanStatus("Camera abhi tayyar nahi — ek lamha ruk kar dobara dabao.", "bad");
+      return;
+    }
+    var snap = await captureSnapshot(vf.video, vf.feed, scanCtx.kind,
+      exp.key, exp.label, scanCtx.prevGray);
+    if(snap.findings.length){
+      var labels = snap.findings.map(function(f){ return f.label; }).join("; ");
+      scanStatus("🚨 Snapshot reject: " + labels +
+        ". Wo cheez hatao / banda bahar bhejo, phir dobara snapshot lo.", "bad");
+      if(scanCtx.kind === "recheck" && examRunning)
+        warn("Room Recheck Object", labels + " (random recheck mein mila)");
+      return;
+    }
+    var res = addRoomSnapshot(scanCtx.scan, snap);
+    if(!res.ok){ scanStatus("❌ " + res.reason, "bad"); return; }
+    scanCtx.prevGray = snap.gray;
+    renderScan();
+    if(res.complete) finishRoomScan(true);
+  }finally{ scanCtx.busy = false; }
+}
+function finishRoomScan(completed){
+  if(!scanCtx.active) return;
+  if(scanCtx.deadlineId){ clearTimeout(scanCtx.deadlineId); scanCtx.deadlineId = null; }
+  var scan = scanCtx.scan, kind = scanCtx.kind, onDone = scanCtx.onDone;
+  scanCtx.active = false;
+  if(kind === "pre"){
+    preExam.roomScan = completed ? scan : null;
+    if(onDone) onDone(completed);
+    return;
+  }
+  /* Recheck: snapshots report mein, timer dobara chalu */
+  if(S){
+    S.roomScans.push(scan);
+    scan.snapshots.forEach(function(sn){ S.snapshots.push(sn); });
+  }
+  examPaused = false;
+  cam.mode = "exam";
+  show("exam");
+  info("Room Recheck", completed
+    ? "Random room recheck poora — " + scan.snapshots.length + " snapshots report mein"
+    : "Random room recheck adhoora raha — jo snapshots mile report mein hain");
+  scheduleRecheck();
+}
+function scheduleRecheck(){
+  if(recheckTimerId){ clearTimeout(recheckTimerId); recheckTimerId = null; }
+  if(!examRunning || !cam.stream) return;
+  var delay = nextRecheckDelayMs(Number($("in-recheck").value));
+  if(!delay) return;
+  recheckTimerId = setTimeout(function(){
+    if(!examRunning || examPaused) return;
+    examPaused = true;
+    info("Room Recheck", "Random room recheck shuru — exam timer ruka hua hai");
+    runRoomScan("recheck", null);
+  }, delay);
+}
+/* Continuous monitoring poore test mein: object detection bari bari
+   front/back + har 20s snapshot (back ho to back, warna front). */
+function startContinuousMonitoring(){
+  stopContinuousMonitoring();
+  if(!cam.stream) { preExam.continuousStatus = "band (camera OFF)"; return; }
+  continuousCount = 0; lastContinuousAt = 0;
+  objectTracker = createObjectTracker();
+  preExam.continuousStatus = "ON — poore test mein " +
+    (backCam.stream ? "front+back camera" : "front camera") +
+    ", har " + CONTINUOUS_SNAPSHOT_SEC + "s snapshot, object detection " +
+    (objectModel ? "ON" : "load nahi hua");
+  if(S) S.cameraInfo.continuous = preExam.continuousStatus;
+  continuousId = setInterval(continuousTick, 1800);
+}
+function stopContinuousMonitoring(){
+  if(continuousId){ clearInterval(continuousId); continuousId = null; }
+}
+async function continuousTick(){
+  if(!examRunning || examPaused || scanCtx.active || objectBusy) return;
+  objectBusy = true;
+  try{
+    /* Object detection: back aur front bari bari */
+    if(objectModel){
+      var feed = (objectFeedTurn === "back" && backCam.stream) ? "back" : "front";
+      objectFeedTurn = feed === "back" ? "front" : "back";
+      var video = feed === "back" ? $("back-video") : $("cam-video");
+      var findings = await detectObjectsOn(video, feed);
+      var hits = updateObjectTracker(objectTracker, findings, Date.now());
+      hits.forEach(function(f){
+        warn("Object: " + f.key, f.label + " — sustained nazar aya (object detection)");
+      });
+    }
+    /* Periodic snapshot saboot ke liye */
+    if(shouldTakeContinuousSnapshot(lastContinuousAt, Date.now(), continuousCount)){
+      var sFeed = backCam.stream ? "back" : "front";
+      var sVideo = backCam.stream ? $("back-video") : $("cam-video");
+      if(sVideo.readyState >= 2){
+        var snap = await captureSnapshot(sVideo, sFeed, "continuous",
+          "continuous", sFeed === "back" ? "Continuous — Back Camera" : "Continuous — Front Camera",
+          null);
+        lastContinuousAt = Date.now(); continuousCount++;
+        if(S) S.snapshots.push({
+          direction:"continuous", label:snap.label, kind:"continuous", feed:sFeed,
+          time:snap.at.toISOString(), clock:snap.at.toLocaleTimeString("en-GB"),
+          brightness:snap.brightness, motion:snap.motion, hash:snap.hash,
+          objects:snap.objects, dataUrl:snap.dataUrl});
+      }
+    }
+  }catch(e){ /* ek tick fail ho to agla chalega */ }
+  finally{ objectBusy = false; }
 }
 
 /* ---- Detection events (sirf exam chalte hue) ---- */
@@ -783,6 +1391,16 @@ $("in-camera").addEventListener("change", function(e){
     camStatus("Camera proctoring ON hai. Test Camera dabao ya seedha Start Exam karo.", "");
   }
 });
+$("btn-scan-capture").addEventListener("click", function(){ captureScanStep(); });
+$("btn-scan-finish").addEventListener("click", function(){
+  if(roomScanComplete(scanCtx.scan)) finishRoomScan(true);
+});
+$("btn-scan-cancel").addEventListener("click", function(){
+  if(scanCtx.kind !== "pre") return;
+  scanCtx.active = false; preExam.roomScan = null;
+  cam.mode = "test"; show("setup");
+  camStatus("Room scan cancel kar diya — exam shuru karne ke liye scan poora karna hoga.", "wait");
+});
 $("btn-submit").addEventListener("click", function(){ finishExam("Student ne khud submit kiya"); });
 $("btn-txt").addEventListener("click", function(){
   download("Exam_Tab_Guard_Report_" + S.roll + ".txt", buildReportText(S), "text/plain");
@@ -790,6 +1408,19 @@ $("btn-txt").addEventListener("click", function(){
 $("btn-json").addEventListener("click", function(){
   download("Exam_Tab_Guard_Data_" + S.roll + ".json",
     JSON.stringify(buildReportJSON(S), null, 2), "application/json");
+});
+$("btn-snapshots").addEventListener("click", function(){
+  var items = S.snapshots.map(function(sn){
+    return "<h3>" + esc(sn.label) + " — " + esc(sn.kind) + " / " + esc(sn.feed) +
+      " camera — " + sn.clock + "</h3>" +
+      (sn.dataUrl ? '<img src="' + sn.dataUrl + '" style="max-width:640px;width:100%">' : "") +
+      "<p>Roshni " + sn.brightness + " • Motion " + sn.motion +
+      (sn.objects && sn.objects.length ? " • OBJECT: " + esc(sn.objects.join(", ")) : " • Saaf") + "</p>";
+  }).join("");
+  download("Exam_Tab_Guard_Snapshots_" + S.roll + ".html",
+    "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Room Scan Snapshots</title></head><body>" +
+    "<h1>Exam Tab Guard — Room Scan Snapshots</h1><p>" + esc(S.student) + " (" + esc(S.roll) +
+    ") • " + esc(S.exam) + "</p>" + items + "</body></html>", "text/html");
 });
 $("btn-print").addEventListener("click", function(){ window.print(); });
 $("btn-again").addEventListener("click", function(){ show("setup"); });
